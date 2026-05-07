@@ -1,60 +1,83 @@
 import os
-import urllib.parse
 import aiohttp
 import discord
 from discord import app_commands
 
-@app_commands.command(name="talk", description="Talk with Serene about anything.")
-@app_commands.describe(text_input="Your message or question for Serene.")
-async def command(interaction: discord.Interaction, text_input: str):
-    """
-    Handles the /serene talk slash command.
-    Sends user input to the serene_bot.php backend and displays the response.
-    """
+AI_URL = os.getenv(
+    "SERENE_AI_URL",
+    "https://sereneai-production-55f6.up.railway.app"
+)
+
+
+@app_commands.command(
+    name="talk",
+    description="Talk with Serene about anything."
+)
+@app_commands.describe(
+    text_input="Your message or question for Serene."
+)
+async def command(
+    interaction: discord.Interaction,
+    text_input: str
+):
+
     await interaction.response.defer()
 
-    php_backend_url = "https://serenekeks.com/serene_bot.php"
     player_name = interaction.user.display_name
 
-    # Determine the parameter name based on the input text
-    lower_text_input = text_input.lower()
-    if lower_text_input.startswith(("hello", "hi", "hail")):
-        param_name = "hail"
-    elif lower_text_input.startswith(("start", "begin")):
-        param_name = "start"
-    else:
-        param_name = "question"
-
-    # Prepare URL-encoded parameters
-    params = {
-        param_name: text_input,
-        "player": player_name
+    payload = {
+        "input": f"{player_name}: {text_input}"
     }
-    encoded_params = urllib.parse.urlencode(params, quote_via=urllib.parse.quote_plus)
-    full_url = f"{php_backend_url}?{encoded_params}"
 
     try:
-        async with aiohttp.ClientSession() as session:
-            async with session.get(full_url) as response:
-                if response.status == 200:
-                    php_response_text = await response.text()
-                    display_message = (
-                        f"**{player_name} says:** {text_input}\n"
-                        f"**Serene says:** {php_response_text}"
-                    )
-                    await interaction.followup.send(display_message)
-                else:
-                    await interaction.followup.send(
-                        f"**{player_name} says:** {text_input}\n"
-                        f"Serene backend returned an error: HTTP Status {response.status}"
-                    )
-    except aiohttp.ClientError as e:
-        await interaction.followup.send(
-            f"**{player_name} says:** {text_input}\n"
-            f"Could not connect to the Serene backend. Error: {e}"
+
+        timeout = aiohttp.ClientTimeout(
+            total=45
         )
-    except Exception as e:
+
+        async with aiohttp.ClientSession(
+            timeout=timeout
+        ) as session:
+
+            async with session.post(
+                f"{AI_URL}/debug-generate",
+                json=payload
+            ) as response:
+
+                if response.status != 200:
+
+                    await interaction.followup.send(
+                        f"Serene burtated. "
+                        f"(HTTP {response.status})"
+                    )
+
+                    return
+
+                data = await response.json()
+
+                serene_response = data.get(
+                    "response",
+                    "something just burtated"
+                )
+
+                await interaction.followup.send(
+                    f"**{player_name}:** "
+                    f"{text_input}\n\n"
+                    f"**Serene:** "
+                    f"{serene_response}"
+                )
+
+    except aiohttp.ClientError as e:
+
         await interaction.followup.send(
-            f"**{player_name} says:** {text_input}\n"
-            f"An unexpected error occurred: {e}"
+            "Could not connect to Serene.\n"
+            f"`{e}`"
+        )
+
+    except Exception as e:
+
+        await interaction.followup.send(
+            "Serene experienced a catastrophic "
+            "burtation.\n"
+            f"`{e}`"
         )

@@ -1,0 +1,7 @@
+# Send only the application and its dependency manifest to Docker.
+**
+!Dockerfile
+!requirements.txt
+!bot.py
+!cogs/
+!cogs/**

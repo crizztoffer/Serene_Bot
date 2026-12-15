@@ -1,0 +1,8 @@
+# Cloud Build only needs the container definition and application source.
+**
+!Dockerfile
+!.dockerignore
+!requirements.txt
+!bot.py
+!cogs/
+!cogs/**

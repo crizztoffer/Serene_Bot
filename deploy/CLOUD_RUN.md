@@ -24,6 +24,28 @@ Instances restart after approximately seven days, and also during updates.
 Games, WebSocket connections, and online-session timers held in memory can
 reset during those restarts. MySQL data remains on the existing database host.
 
+## Quick start for serene-bot-517807
+
+Open an authenticated Google Cloud Shell and run:
+
+~~~bash
+git clone --branch codex/cloudrun-ipv4 https://github.com/crizztoffer/Serene_Bot.git Serene_Bot_cloudrun
+cd Serene_Bot_cloudrun
+bash deploy/cloudrun.sh serene-bot-517807
+~~~
+
+The script checks CLI support, enables the required APIs, builds the image,
+then asks for the Railway settings in the terminal. Tokens and passwords use
+hidden prompts. It uses a private temporary settings file outside the build
+context, removes that file on exit, and creates the same instance described
+below. If an instance already exists, it stops rather than overwriting it.
+Stop the old Railway bot first if it is still running.
+
+The script requires interactive terminal input; do not pipe it to bash or
+source it. Its HTTP check confirms the web endpoint only. Verify Discord and
+database-backed commands afterwards. The steps below document each operation
+if you prefer to run them individually.
+
 ## 1. Open Cloud Shell and select the project
 
 Use an existing Google Cloud project with billing enabled. Set the project ID

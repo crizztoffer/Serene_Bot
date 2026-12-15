@@ -1,0 +1,11 @@
+# Local credentials and deployment settings.
+.env
+.env.*
+!.env.example
+cloudrun.env.yaml
+cloudrun.env.json
+
+# Local Python files.
+.venv/
+__pycache__/
+*.py[cod]

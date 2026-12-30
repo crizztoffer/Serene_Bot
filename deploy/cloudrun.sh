@@ -138,6 +138,7 @@ SERENE_ENV_FILE="$(mktemp --suffix=.yaml /tmp/serene-cloudrun.XXXXXXXX)"
 python3 - "$SERENE_ENV_FILE" <<'PY'
 import json
 import os
+import re
 import sys
 names = [
     "BOT_TOKEN", "DB_HOST", "DB_USER", "DB_PASSWORD", "BOT_ENTRY",
@@ -145,6 +146,13 @@ names = [
     "GAME_WEB_URL", "GAME_WEBHOOK_URL",
 ]
 settings = {name: os.environ[name] for name in names if os.environ.get(name)}
+token = settings.get("BOT_TOKEN", "").strip()
+if not re.fullmatch(r"[A-Za-z0-9_.-]+", token):
+    raise SystemExit(
+        "BOT_TOKEN contains unexpected characters. Copy only the token value "
+        "(without its name or quotes) and try again. No bot instance was created."
+    )
+settings["BOT_TOKEN"] = token
 with open(sys.argv[1], "w", encoding="utf-8") as stream:
     json.dump(settings, stream, indent=2)
     stream.write("\n")

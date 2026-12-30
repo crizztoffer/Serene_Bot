@@ -164,9 +164,25 @@ does not open port 8080 in time; do not assume an unhealthy deployment is live.
 
 ## 6. Verify and connect the website
 
-Copy the HTTPS URL from the instance details. Open its /healthz path and
-confirm a successful response, then check that Discord reports the bot online.
-A healthy HTTP response alone does not verify the database or every cog.
+This deployment creates a standalone Cloud Run instance (Preview). Use Cloud
+Shell's instance commands to inspect it; the Console Overview landing page is
+not a list of these deployed instances.
+
+For serene-bot-517807, view the resource and recent logs with:
+
+~~~bash
+gcloud beta run instances list --project=serene-bot-517807 --region=us-west1
+gcloud beta run instances logs read serene-bot --project=serene-bot-517807 --region=us-west1 --limit=50
+~~~
+
+Use the HTTPS URL printed during creation or by the launch script. Its format
+is https://INSTANCE_NAME-PROJECT_NUMBER.REGION.run.app. Open /healthz on that
+URL; this bot returns JSON containing "ok": true when its web server is up.
+Use /healthz for this check rather than expecting a dashboard at the root URL.
+
+Check that Discord reports the bot online. A successful HTTP health check
+does not verify the database or every cog. There is no need to recreate an
+instance merely because the Console Overview page shows deployment buttons.
 
 Test a command that reads MySQL, /serene talk if configured, a game, and a
 website chat/WebSocket connection. Also confirm the bot keeps working after

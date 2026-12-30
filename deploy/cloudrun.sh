@@ -51,7 +51,11 @@ if [[ -z "$SERENE_ACTIVE_ACCOUNT" ]]; then
     exit 1
 fi
 
-gcloud projects describe "$SERENE_PROJECT" --format='value(projectId)' >/dev/null
+SERENE_PROJECT_NUMBER="$(gcloud projects describe "$SERENE_PROJECT" --format='value(projectNumber)')"
+if [[ ! "$SERENE_PROJECT_NUMBER" =~ ^[0-9]+$ ]]; then
+    printf 'Could not resolve the Google Cloud project number. No resources were created.\n' >&2
+    exit 1
+fi
 
 printf 'Target: %s / %s / %s\n' "$SERENE_PROJECT" "$SERENE_REGION" "$SERENE_INSTANCE"
 printf 'Configuration: one Cloud Run instance (Preview), 1 shared vCPU, 512 MiB.\n'
@@ -162,19 +166,23 @@ gcloud beta run instances create "$SERENE_INSTANCE" \
     --env-vars-file="$SERENE_ENV_FILE" \
     --format='value(name)'
 
-SERENE_URL="$(gcloud beta run instances describe "$SERENE_INSTANCE" \
-    --project="$SERENE_PROJECT" --region="$SERENE_REGION" --format='value(uri)')"
+# Instance default URLs are deterministic; they are not returned in a service "uri" field.
+SERENE_URL="https://$SERENE_INSTANCE-$SERENE_PROJECT_NUMBER.$SERENE_REGION.run.app"
 
 printf '\nCloud Run instance created.\n'
-if [[ -n "$SERENE_URL" ]]; then
-    printf 'Bot endpoint: %s\n' "$SERENE_URL"
-    if curl --fail --silent --show-error --max-time 20 --output /dev/null "$SERENE_URL/healthz"; then
-        printf 'HTTP health check passed.\n'
-    else
-        printf 'The instance was created, but its HTTP health check failed. Inspect Cloud Run logs.\n' >&2
-        exit 1
-    fi
+printf 'Bot endpoint: %s\n' "$SERENE_URL"
+printf 'Health endpoint: %s/healthz\n' "$SERENE_URL"
+printf '\nView the deployed instance:\n'
+printf 'gcloud beta run instances list --project=%s --region=%s\n' "$SERENE_PROJECT" "$SERENE_REGION"
+printf '\nRead its logs:\n'
+printf 'gcloud beta run instances logs read %s --project=%s --region=%s --limit=50\n' \
+    "$SERENE_INSTANCE" "$SERENE_PROJECT" "$SERENE_REGION"
+printf '\n'
+
+if curl --fail --silent --show-error --max-time 20 --output /dev/null "$SERENE_URL/healthz"; then
+    printf 'HTTP health check passed.\n'
 else
-    printf 'Copy the instance URL from Cloud Run in Google Cloud Console.\n'
+    printf 'The instance exists, but its HTTP health check failed. Read the logs using the command above.\n' >&2
+    exit 1
 fi
 printf 'Next verify Discord, a database-backed command, and your website WebSockets.\n'

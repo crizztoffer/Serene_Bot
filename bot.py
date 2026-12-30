@@ -2206,8 +2206,12 @@ async def start_web_server():
     bot.web_app.router.add_get('/blackjack_ws', blackjack_ws_handler)
     logger.info("🛠️  Registered WebSocket route: /blackjack_ws")
 
-    bot.web_app.router.add_get('/chat_ws', chat_websocket_handler)  # Chat WS
-    logger.info("🛠️  Registered WebSocket route: /chat_ws")
+    # ChatMain normally owns this route and registers it during cog loading.
+    # Keep the bot.py handler as a fallback when that cog could not load.
+    if not getattr(bot, '_chat_route_added', False):
+        bot.web_app.router.add_get('/chat_ws', chat_websocket_handler)
+        bot._chat_route_added = True
+        logger.info("🛠️  Registered fallback WebSocket route: /chat_ws")
 
     bot.web_app.router.add_get('/admin_ws', admin_ws_handler)
     logger.info("🛠️  Registered WebSocket route: /admin_ws")

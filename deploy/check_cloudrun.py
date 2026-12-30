@@ -106,6 +106,8 @@ def summarize_run(resource, kind, bot_name):
         "timeout": template.get("timeout"),
         "concurrency": template.get("maxInstanceRequestConcurrency"),
         "restartPolicy": resource.get("restartPolicy"),
+        "runtimeServiceAccount": template.get("serviceAccount"),
+        "cloudSqlConnections": [instance for volume in template.get("volumes", []) for instance in volume.get("cloudSqlInstance", {}).get("instances", [])],
         "conditions": [{key: condition[key] for key in ("type", "state", "reason") if key in condition} for condition in resource.get("conditions", [])],
         "containers": containers,
         "warnings": warnings,
